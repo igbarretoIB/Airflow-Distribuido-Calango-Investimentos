@@ -1,0 +1,18 @@
+Revalidacao da suite automatizada - 2026-12-06
+
+Comando: uv run --no-sync pytest tests/scaling -q
+Saida: 126 passed in 0.70s
+
+Comando: uv run --no-sync pytest tests/api -q
+Saida: 12 passed in 0.07s
+
+Comando: uv run --no-sync pytest tests/test_generate_report_pdf.py -q
+Saida: 3 passed in 0.07s
+
+Comando: uv run --no-sync pytest tests -q
+Saida: 141 passed in 2.68s
+
+Os 141 testes agregam 126 testes de autoscaling, 12 testes do cliente FakeStore
+e 3 testes do gerador do relatorio PDF. Os testes de componentes externos usam
+dependencias simuladas quando aplicavel; esta suite nao substitui os testes
+operacionais do Airflow, Docker, Redis, PostgreSQL e da API externa.

@@ -1,0 +1,19 @@
+﻿Evidencia de interrupcao e remocao dos workers - 2026-12-06
+Pre-verificacao: 1 worker Celery online; tasks ativas: 0; tasks reservadas: 0.
+Inspecao Celery - active:
+-> celery@0a3092ea002e: OK
+   - empty -
+1 node online.
+Inspecao Celery - reserved:
+-> celery@0a3092ea002e: OK
+   - empty -
+1 node online.
+Comando: docker compose --env-file .env -f airflow-workers/docker-compose-workers-dynamic.yaml down
+
+ Container airflow-workers-airflow-worker-1 Stopping 
+ Container airflow-workers-airflow-worker-1 Stopped 
+ Container airflow-workers-airflow-worker-1 Removing 
+ Container airflow-workers-airflow-worker-1 Removed 
+Verificacao: nenhum container do projeto airflow-workers permanece.
+airflow-scheduler Up About an hour (healthy)
+Servicos centrais preservados.

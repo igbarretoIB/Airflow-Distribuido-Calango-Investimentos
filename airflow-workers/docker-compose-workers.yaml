@@ -13,8 +13,8 @@
 # qualquer máquina que alcance esses dois serviços.
 #
 # Neste arquivo os workers são FIXOS: cada um é um serviço com nome próprio.
-# Para mais um worker, copie o bloco do Worker 2 e troque o número em
-# todos os lugares (airflow-worker-3, worker-3).
+# Cada worker fixo precisa de um serviço próprio. Este arquivo define três
+# serviços: airflow-worker-1, airflow-worker-2 e airflow-worker-3.
 #
 # Pré-requisito: o projeto airflow-scheduler já deve estar rodando
 #   (é ele que cria a rede, o Postgres e o Redis que os workers usam).
@@ -131,6 +131,17 @@ services:
     networks:
       scheduler-net:
         aliases: [worker-2]
+
+  # ---------------------------------------------------------------------------
+  # Worker 3
+  # ---------------------------------------------------------------------------
+  airflow-worker-3:
+    <<: *worker-common
+    container_name: airflow-worker-3
+    hostname: worker-3
+    networks:
+      scheduler-net:
+        aliases: [worker-3]
 
 # =============================================================================
 # REDE

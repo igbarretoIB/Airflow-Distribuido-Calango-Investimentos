@@ -47,7 +47,7 @@ Para alcançar esse objetivo, o trabalho contempla:
 - criar uma DAG com TaskFlow API (`@dag` e `@task`) para capturar `users`, `products` e `carts` em tasks independentes, permitindo sua execução paralela;
 - persistir os dados coletados no PostgreSQL da aplicação e limitar os valores transportados por XCom a metadados pequenos, sem passar os payloads completos entre tasks;
 - configurar o Airflow com `CeleryExecutor`, Redis como broker e timezone `America/Sao_Paulo`, definindo `start_date` e `catchup=False`;
-- iniciar a execução com três workers fixos, interromper e remover esses containers e, em seguida, adotar uma configuração de workers escalável;
+- demonstrar a etapa inicial com três workers, interromper e remover a configuração usada e, em seguida, operar workers escaláveis, registrando qual Compose foi efetivamente executado;
 - demonstrar a operação com cinco workers e reduzir para dois sem reiniciar os serviços centrais;
 - implementar autoscaling entre o mínimo de um e o máximo de cinco workers, usando a fila e o estado dos workers para identificar demanda e permitindo que o trabalho em andamento termine antes da remoção de uma réplica;
 - simular o pico com pelo menos cinco execuções concorrentes da DAG de carga, com aproximadamente 20 segundos de processamento por task, e registrar o crescimento e a redução da capacidade;
@@ -97,6 +97,7 @@ flowchart LR
 | `airflow-workers/docker-compose-workers-dynamic.yaml` | Define um serviço de worker replicável pela opção Compose `--scale`. |
 | `airflow-scheduler/dags/calango_fakestore_ingestion.py` | DAG de captura e persistência de usuários, produtos e carrinhos. |
 | `airflow-scheduler/dags/calango_autoscaling_simulation.py` | DAG de teste de carga; cada execução cria três tasks com 20 segundos de duração simulada. |
+| `scripts/trigger_calango_dag.py` | Utilitário para disparar uma ou várias execuções de uma DAG por meio da CLI do Airflow dentro do container Webserver. |
 | `autoscaling/config.py` | Lê e valida limites, intervalos, thresholds, fila e arquivo Compose. |
 | `autoscaling/controller.py` | Coordena as métricas, decisões de escala, drenagem e operações Docker. |
 | `autoscaling/redis_monitor.py` | Verifica conectividade Redis e tamanho da fila. |
@@ -163,7 +164,7 @@ Os volumes do Compose compartilham `dags`, `logs` e `plugins` entre os container
 
 ### Compose dos workers fixos
 
-O arquivo `airflow-workers/docker-compose-workers.yaml` representa a alternativa com workers nomeados individualmente. Cada serviço herda a configuração comum e recebe sua própria identificação:
+O arquivo `airflow-workers/docker-compose-workers.yaml` representa a alternativa com workers nomeados individualmente e define três serviços fixos. Cada serviço herda a configuração comum e recebe sua própria identificação:
 
 ```yaml
 services:
@@ -176,9 +177,16 @@ services:
     <<: *worker-common
     container_name: airflow-worker-2
     hostname: worker-2
+
+  airflow-worker-3:
+    <<: *worker-common
+    container_name: airflow-worker-3
+    hostname: worker-3
 ```
 
-Essa configuração é estática: para adicionar outra réplica seria necessário declarar outro serviço. A versão dinâmica elimina a repetição e usa `--scale airflow-worker=N`.
+Os três serviços (`airflow-worker-1`, `airflow-worker-2` e `airflow-worker-3`) compartilham a mesma âncora de configuração, mas têm nomes, hostnames e aliases próprios. Essa configuração é estática: para alterar a quantidade é necessário declarar ou remover serviços. A versão dinâmica elimina essa repetição e usa `--scale airflow-worker=N`.
+
+Embora esse arquivo estático esteja disponível e declare três serviços, os registros de execução desta atividade mostram a inicialização dos três workers pelo arquivo dinâmico, com `--scale airflow-worker=3` (seção 5.1). Não há evidência preservada de que `docker-compose-workers.yaml` tenha sido usado para aquela execução; por isso, o relatório não apresenta o Compose estático como configuração efetivamente executada.
 
 ## 3.4. Código Python da DAG de ingestão
 
@@ -246,9 +254,208 @@ def _fetch_and_persist(resource: str) -> dict[str, Any]:
 
 Os endpoints são `/users`, `/products` e `/carts`. As tabelas correspondentes são `fakestore_users`, `fakestore_products` e `fakestore_carts`. As linhas armazenam os campos normalizados e o JSON original em `payload`.
 
-## 3.5. DAG Python de simulação
+## 3.5. Código Python da simulação de carga
 
-O arquivo `calango_autoscaling_simulation.py` simula carga distribuível sem depender da latência externa da API. Cada execução cria três tasks paralelas; cada uma aguarda 20 segundos e retorna apenas nome do recurso, worker e duração:
+A simulação de carga é composta por scripts com responsabilidades separadas. A DAG produz trabalho distribuível; o script auxiliar pode criar várias execuções; e o controlador de autoscaling, descrito na seção 3.6, observa a demanda e decide quantos workers manter.
+
+### Scripts do autoscaling
+
+O autoscaling é implementado pelo pacote `autoscaling/`. O `controller.py` coordena os outros módulos: os monitores coletam métricas, a política decide se a quantidade de workers deve mudar e os componentes de drenagem/escala aplicam a decisão. Essa separação permite testar as regras sem operar diretamente serviços reais.
+
+| Script | Função e responsabilidade |
+|---|---|
+| `autoscaling/config.py` | Carrega variáveis do `.env`, define os valores de Redis, fila, concorrência, intervalos e limites de workers, e valida a configuração antes da inicialização. Impede, por exemplo, máximo menor que mínimo, quantidade inicial fora dos limites ou arquivo Compose ausente. |
+| `autoscaling/controller.py` | Executa o ciclo de controle: coleta métricas, confirma se os snapshots dos workers estão completos, calcula a ociosidade consecutiva, aplica cooldown e aguarda convergência de uma solicitação anterior. Encaminha scale-up ou scale-down aos componentes apropriados e registra as métricas, a decisão e o resultado. É o ponto de entrada executado com `uv run python -m autoscaling.controller`. |
+| `autoscaling/redis_monitor.py` | Verifica a conexão com Redis (`PING`) e mede mensagens pendentes na fila Celery (`LLEN`). Propaga erros de comunicação para que uma falha de monitoramento não seja interpretada como fila vazia. |
+| `autoscaling/worker_monitor.py` | Consulta a API de controle do Celery para identificar workers que respondem, tasks ativas e reservadas e estatísticas. Retorna um `WorkerSnapshot` usado para avaliar carga e proteger trabalho em andamento. |
+| `autoscaling/docker_monitor.py` | Consulta o Docker Engine e filtra containers pelas labels do projeto e serviço Compose. Informa réplica, estado, healthcheck, hostname Celery e quais containers estão em execução. |
+| `autoscaling/scaling_policy.py` | Aplica as regras de decisão sem executar operações externas: aumenta um worker quando a fila atinge o threshold; reduz um worker somente após as observações de ociosidade configuradas, sem tasks pendentes, ativas ou reservadas; mantém os limites mínimo e máximo. |
+| `autoscaling/worker_drainer.py` | Prepara a redução segura: cancela o consumo de novas mensagens pelo worker escolhido e aguarda tasks ativas e reservadas terminarem. Se a drenagem falhar ou expirar, tenta reativar o consumo e não declara o worker pronto para remoção. |
+| `autoscaling/docker_scaler.py` | Aplica a quantidade desejada pelo Docker Compose com `--scale` e `--no-recreate`, validando os limites. Para scale-down, remove somente o container previamente drenado, solicitando parada normal (`stop` sem `force=True`) antes de removê-lo. |
+
+### Funções principais e exemplos de código
+
+Os trechos abaixo foram extraídos dos módulos correspondentes. São recortes explicativos das funções centrais, não substituem os arquivos completos do pacote.
+
+#### `autoscaling/config.py` — carregar e validar a configuração
+
+A função `AutoscalerConfig.from_env()` lê os limites do ambiente e só retorna a configuração depois de validá-la. `validate()` impede inicialização com limites incompatíveis:
+
+```python
+config = cls(
+    min_workers=_get_int("AUTOSCALER_MIN_WORKERS", 1),
+    max_workers=_get_int("AUTOSCALER_MAX_WORKERS", 5),
+    initial_workers=_get_int("AUTOSCALER_INITIAL_WORKERS", 3),
+    # Outros parâmetros de Redis, fila e intervalos...
+)
+
+config.validate()
+return config
+```
+
+#### `autoscaling/controller.py` — coordenar o ciclo de escala
+
+`AutoscalerController.run_once()` coleta uma fotografia do sistema e envia as métricas à política. O controlador também aplica cooldown/convergência antes de executar a decisão:
+
+```python
+pending_tasks = self.redis_monitor.get_queue_length()
+snapshot = self.worker_monitor.get_snapshot()
+containers = self.docker_monitor.get_workers()
+
+decision = evaluate_scaling(
+    config=self.config,
+    current_workers=current_workers,
+    pending_tasks=pending_tasks,
+    active_tasks=snapshot.active_count,
+    reserved_tasks=snapshot.reserved_count,
+    idle_observations=self._idle_observations,
+)
+
+if decision.action == "scale_up":
+    operation = self._scale_up(decision.target_workers)
+elif decision.action == "scale_down":
+    operation = self._scale_down(decision.target_workers, running_containers, snapshot)
+```
+
+#### `autoscaling/redis_monitor.py` — medir a fila pendente
+
+`RedisMonitor.get_queue_length()` consulta o tamanho da fila Celery no Redis. Erros são registrados e propagados, em vez de serem tratados como fila vazia:
+
+```python
+queue_length = self.client.llen(self.config.queue_name)
+logger.info(
+    "Fila '%s': %d mensagem(ns) pendente(s).",
+    self.config.queue_name,
+    queue_length,
+)
+return queue_length
+```
+
+#### `autoscaling/worker_monitor.py` — consultar o estado do Celery
+
+`WorkerMonitor.get_snapshot()` usa a inspeção remota do Celery para obter workers online, tasks ativas e tasks reservadas:
+
+```python
+inspector = self.app.control.inspect(timeout=5)
+
+ping_result = inspector.ping() or {}
+active_result = inspector.active() or {}
+reserved_result = inspector.reserved() or {}
+
+return WorkerSnapshot(
+    workers=tuple(sorted(ping_result.keys())),
+    active=active_result,
+    reserved=reserved_result,
+    stats=inspector.stats() or {},
+)
+```
+
+#### `autoscaling/docker_monitor.py` — identificar réplicas Docker
+
+`DockerMonitor.get_workers()` lista apenas os containers associados ao projeto e ao serviço configurados no Compose:
+
+```python
+containers = self.client.containers.list(
+    all=True,
+    filters={
+        "label": [
+            f"com.docker.compose.project={self.config.compose_project}",
+            f"com.docker.compose.service={self.config.compose_service}",
+        ]
+    },
+)
+```
+
+Para cada container, o monitor também lê estado, healthcheck e número da réplica, que são usados pelo controlador para comparar containers em execução com workers reconhecidos pelo Celery.
+
+#### `autoscaling/scaling_policy.py` — decidir se mantém, aumenta ou reduz
+
+A função `evaluate_scaling()` é a regra de decisão pura: aumenta diante de uma fila acima do threshold e só reduz após estabilidade ociosa, sem tasks ativas ou reservadas e acima do mínimo:
+
+```python
+if pending_tasks >= config.scale_up_threshold and current_workers < config.max_workers:
+    return ScalingDecision(
+        action="scale_up",
+        current_workers=current_workers,
+        target_workers=current_workers + 1,
+        reason=(
+            f"Fila com {pending_tasks} mensagens pendentes. Adicionando um worker."
+        ),
+    )
+
+is_idle = (
+    pending_tasks <= config.scale_down_threshold
+    and active_tasks == 0
+    and reserved_tasks == 0
+)
+```
+
+#### `autoscaling/worker_drainer.py` — aguardar o worker ficar ocioso
+
+`WorkerDrainer.drain_worker()` cancela o recebimento de novas mensagens para o worker escolhido e acompanha tasks ativas/reservadas. Só informa drenagem concluída quando ambas zeram:
+
+```python
+cancel_result = self.app.control.cancel_consumer(
+    self.config.queue_name,
+    destination=[worker],
+    reply=True,
+)
+if not cancel_result:
+    raise RuntimeError(
+        f"Worker {worker} não confirmou o cancelamento do consumo da fila."
+    )
+
+task_counts = self._get_worker_tasks(worker)
+if task_counts is None:
+    raise RuntimeError(f"Worker {worker} deixou de responder durante a drenagem.")
+
+active_count, reserved_count = task_counts
+if active_count == 0 and reserved_count == 0:
+    return DrainResult(
+        worker=worker,
+        drained=True,
+        elapsed_seconds=elapsed,
+        reason="Worker sem tarefas ativas ou reservadas.",
+    )
+```
+
+Se a drenagem exceder o prazo, o método tenta reativar o consumo da fila e devolve um resultado não drenado; assim, o controlador não prossegue com a remoção daquele worker.
+
+#### `autoscaling/docker_scaler.py` — aplicar a quantidade desejada
+
+`DockerScaler.scale_up()` valida os limites e chama o Compose. O comando configurado usa `--no-recreate` para preservar os serviços já ativos:
+
+```python
+command = [
+    "docker",
+    "compose",
+    "--env-file",
+    str(self.config.compose_file.parent.parent / ".env"),
+    "-f",
+    str(self.config.compose_file),
+    "up",
+    "-d",
+    "--scale", f"{self.config.compose_service}={replicas}",
+    "--no-recreate",
+]
+```
+
+Na redução, `remove_drained_container()` confere o container e solicita encerramento normal, sem forçar a interrupção:
+
+```python
+container.stop(timeout=300)
+container.remove(force=False)
+```
+
+O fluxo de uma decisão é, portanto: `config.py` valida os parâmetros; `controller.py` consulta `redis_monitor.py`, `worker_monitor.py` e `docker_monitor.py`; `scaling_policy.py` recomenda manter, aumentar ou reduzir; e, se houver redução, `worker_drainer.py` confirma a ociosidade antes de `docker_scaler.py` aplicar a alteração no Compose. O detalhamento dos trechos de monitoramento e drenagem está na seção 3.6; os respectivos testes estão mapeados na seção 3.7.
+
+| Script | Responsabilidade |
+|---|---|
+| `airflow-scheduler/dags/calango_autoscaling_simulation.py` | Define a DAG `calango_autoscaling_simulation`. Cada execução cria as tasks `captura_users`, `captura_products` e `captura_carts`, sem dependências entre elas. Cada task simula 20 segundos de processamento, registra início, fim e hostname do worker nos logs e retorna somente metadados pequenos via XCom. Não consulta a FakeStore API nem grava dados de negócio. |
+| `scripts/trigger_calango_dag.py` | Utilitário local para disparar uma ou mais execuções da DAG pela CLI do Airflow dentro do container Webserver. Gera `run_id` únicos, executa os disparos em paralelo e informa sucessos e falhas. Aceita `--dag-id`, `--runs`, `--container` e `--prefix`; limita `--runs` a valores de 1 a 20. |
+| `tests/scaling/test_controller.py` | Testa o controlador de forma isolada com dependências simuladas, incluindo decisões de escala, convergência, cooldown, erros de monitoramento e drenagem antes da remoção de workers. Os demais testes específicos de política, monitores e drenagem estão listados na seção 3.6. |
+
+O trecho abaixo é extraído da DAG `airflow-scheduler/dags/calango_autoscaling_simulation.py`. Ele mostra a duração configurada, os recursos representados e a função executada por cada task:
 
 ```python
 DURATION_SECONDS = 20
@@ -273,6 +480,17 @@ def simular_captura(recurso: str) -> dict[str, str | int]:
 for recurso in RESOURCES:
     simular_captura.override(task_id=f"captura_{recurso}")(recurso)
 ```
+
+Para repetir o disparo concorrente usando o utilitário Python, execute na raiz do repositório, com o Docker e os serviços Airflow ativos:
+
+```powershell
+uv run python scripts/trigger_calango_dag.py `
+    --dag-id calango_autoscaling_simulation `
+    --runs 5 `
+    --prefix teste_autoscaling
+```
+
+O utilitário solicita cinco execuções independentes da DAG; cada execução gera três tasks, totalizando até 15 tasks para o Scheduler distribuir. O comando de disparo apresentado na seção 9.2 foi a sequência PowerShell/CLI efetivamente usada para produzir as evidências históricas. `scripts/trigger_calango_dag.py` é uma alternativa reutilizável do projeto e não deve ser confundido com a DAG nem com o controlador que escala os workers.
 
 ## 3.6. Autoscaling e monitoramento
 
@@ -416,6 +634,7 @@ Os testes ficam em `tests/api/` e `tests/scaling/`. As principais áreas e casos
 | `tests/scaling/test_worker_drainer.py` | Drenagem imediata, espera de tasks, timeout, reativação e validações. |
 | `tests/scaling/test_docker_scaler.py` | Comandos Compose, validação de réplicas e remoção segura de container. |
 | `tests/scaling/test_controller.py` | Decisões integradas, cooldown, convergência, erros de monitoramento e drenagem antes da remoção. |
+| `tests/test_generate_report_pdf.py` | Detecção de títulos e montagem do sumário, renderização Mermaid em SVG e rejeição de sintaxe Mermaid não suportada. |
 
 Exemplo de teste que comprova que não deve reduzir com tasks em execução:
 
@@ -433,6 +652,32 @@ def test_hold_when_tasks_are_active(config):
     assert decision.action == "hold"
     assert decision.target_workers == 2
 ```
+
+### Módulos Python e cobertura correspondente
+
+A tabela anterior mapeia os componentes do autoscaler aos testes unitários. O quadro a seguir relaciona os demais módulos Python relevantes e deixa explícito quando a verificação é automatizada, operacional ou não está coberta pela suíte `pytest`:
+
+| Script ou módulo | Função | Cobertura e limite da verificação |
+|---|---|---|
+| `src/api/fakestore_client.py` | Cliente HTTP reutilizável para consultar usuários, produtos e carrinhos e validar erros e respostas. | Cobertura unitária direta em `tests/api/test_fakestore_client.py`, usando sessão HTTP simulada. Não substitui a chamada real à API. |
+| `airflow-scheduler/dags/calango_fakestore_ingestion.py` | DAG principal: consulta os três endpoints, normaliza registros, grava no PostgreSQL Calango com upsert e retorna metadados pequenos via XCom. | Não há teste unitário direto da DAG nem da escrita PostgreSQL nessa suíte. A execução é verificada operacionalmente no Airflow, pelos logs das tasks e pelas contagens das tabelas no capítulo 4. O teste do cliente `src/api` não cobre essa DAG, que implementa sua própria chamada HTTP. |
+| `airflow-scheduler/dags/calango_autoscaling_simulation.py` | DAG de carga da atividade; cria três tasks paralelas que simulam 20 segundos de trabalho e identificam o worker. | Sem teste unitário direto. O comportamento foi verificado pelas execuções reais da DAG, pelo Graph, pelos logs do Celery/Flower e pelo estado dos runs no capítulo 9. |
+| `airflow-scheduler/dags/example_distributed.py` | Demonstra uma task inicial, quatro tasks paralelas e uma task final que resume os workers usados. | Sem teste unitário direto; é uma DAG demonstrativa, fora do pipeline principal. |
+| `airflow-scheduler/dags/example_distributed_2.py` | DAG demonstrativa com dez tasks independentes de 20 segundos para observar concorrência e fila. | Sem teste unitário direto; eventual execução no Airflow é uma verificação operacional, não parte dos 141 testes automatizados. |
+| `airflow-scheduler/dags/example_distributed_stress.py` | DAG de estresse com 30 tasks de 60 segundos para exercício prolongado do Celery. | Sem teste unitário direto; não confundir com a DAG de simulação de cinco execuções documentada no capítulo 9. |
+| `airflow-scheduler/plugins/validar_produtos_operator.py` | Operator customizado opcional para validar estrutura, campos e preço dos produtos. | Não há teste dedicado ao Operator e ele não é usado pela DAG principal `calango_fakestore_ingestion`. |
+| `fake_store_api/app.py` | API FastAPI auxiliar para simular falhas HTTP temporárias/permanentes e testar estratégias de retry. | Não há teste automatizado desse servidor na suíte atual. É um recurso auxiliar, não a FakeStore API usada na ingestão principal. |
+| `scripts/test_fakestore_connection.py` | Teste manual de integração que chama a FakeStore API real pelos três recursos usando `FakeStoreClient`. | Não é coletado pela suíte `pytest tests`, pois está em `scripts/`, não em `tests/`. O cliente chamado pelo script possui testes unitários; a conectividade externa depende de execução manual e rede disponível. |
+| `scripts/verify_calango_marketplace.py` | Consulta o PostgreSQL da aplicação e imprime contagens das três tabelas e informações do banco, sem exibir a senha. | Utilitário operacional sem teste unitário dedicado; a persistência também é conferida pelas consultas e evidências do capítulo 4. |
+| `scripts/trigger_calango_dag.py` | Dispara uma ou várias execuções pelo container Webserver, em paralelo, com `run_id` únicos. | Sem teste unitário direto. A carga registrada no capítulo 9 foi disparada pela sequência PowerShell/CLI ali apresentada, não por este utilitário. |
+| `scripts/generate_report_pdf.py` | Converte Markdown em PDF A4, cria sumário, paginação e SVGs para os blocos Mermaid `flowchart LR`. | Cobertura unitária direta em `tests/test_generate_report_pdf.py` para detecção/sumário e conversão Mermaid. A impressão final pelo Edge e a revisão visual do PDF são verificações manuais; os três testes não cobrem todo o layout impresso. |
+| `scripts/generate_coverage.py` | Executa `pytest` com relatórios de cobertura em terminal/HTML e tenta abrir o HTML no navegador. | Não há teste dedicado ao próprio utilitário. Ele apenas orquestra os testes; não constitui cobertura adicional. |
+
+O nome `scripts/test_fakestore_connection.py` pode parecer um teste coletado automaticamente, mas ele é um programa executável de integração. Como a configuração do projeto aponta `testpaths = ["tests"]`, esse script não entra na contagem de `pytest tests -q`.
+
+Os 141 testes aprovados não significam que todos os arquivos Python do repositório foram testados. A configuração de cobertura em `pyproject.toml` inclui `src`, `dags` e `autoscaling`; os arquivos das DAGs de execução estão em `airflow-scheduler/dags/`, portanto não se deve interpretar um percentual gerado por essa configuração como cobertura completa das DAGs ou dos scripts auxiliares.
+
+Os arquivos Python de `dashboard/` e suas cópias/rotinas de inspeção não são detalhados neste relatório, conforme o escopo previamente definido para não documentar os dashboards. Eles também não estão cobertos pelos testes apresentados nesta seção.
 
 # 4. Construção e integridade do ambiente
 
@@ -503,6 +748,8 @@ airflow-workers-airflow-worker-3   Up (healthy)
 ```
 
 O estado `healthy` significa que o healthcheck declarado para aquele serviço está passando. O Triggerer não tem healthcheck declarado neste Compose; seu estado `Up` confirma que o container está ativo, e o heartbeat do endpoint `/health` é verificado separadamente.
+
+As quantidades de workers mostradas neste capítulo são fotografias de etapas diferentes, não uma única verificação simultânea: a saída acima registra três workers; a captura seguinte foi feita com cinco, depois da escala apresentada na seção 7.2; e a saída de dois nós Celery corresponde à redução posterior da seção 7.3. Portanto, os resultados devem ser lidos conforme a etapa registrada.
 
 As capturas fornecidas da tela **Containers** do Docker Desktop complementam as saídas de terminal. A primeira mostra o grupo `airflow-scheduler` expandido, com Scheduler, Webserver, Triggerer, Flower, Redis e PostgreSQL em execução:
 
@@ -796,18 +1043,19 @@ uv run pytest tests -q
 Saída observada:
 
 ```text
-138 passed in 0.98s
+141 passed in 2.68s
 ```
 
-Execuções reproduzidas em 06/12/2026 e saídas completas:
+Execuções reproduzidas em 06/12/2026 e saídas da revalidação:
 
 | Escopo | Comando | Resultado | Evidência |
 |---|---|---:|---|
 | Autoscaling | `uv run pytest tests/scaling -q` | 126 aprovados | `evidencias/tests_scaling_suite_20261206.txt` |
 | Cliente FakeStore | `uv run pytest tests/api -q` | 12 aprovados | `evidencias/tests_api_suite_20261206.txt` |
-| Suíte completa | `uv run pytest tests -q` | 138 aprovados | `evidencias/tests_full_suite_20261206.txt` |
+| Gerador do relatório PDF | `uv run pytest tests/test_generate_report_pdf.py -q` | 3 aprovados | `evidencias/tests_full_suite_20261206_revalidated.txt` |
+| Suíte completa | `uv run pytest tests -q` | 141 aprovados | `evidencias/tests_full_suite_20261206_revalidated.txt` |
 
-Os 126 testes de `tests/scaling` mais os 12 casos parametrizados/unitários de `tests/api` correspondem aos 138 testes da suíte completa. O arquivo [tests/api/test_fakestore_client.py](tests/api/test_fakestore_client.py) usa uma sessão HTTP simulada: cobre os três recursos (usuários, produtos e carrinhos), respostas inválidas, timeout, falha de conexão, erro HTTP, validação de parâmetros e fechamento da sessão. Essa suíte não substitui a verificação real da API descrita na seção 10.8.
+Os 126 testes de `tests/scaling`, os 12 testes de `tests/api` e os 3 testes do gerador PDF correspondem aos 141 testes da suíte completa. O arquivo [tests/api/test_fakestore_client.py](tests/api/test_fakestore_client.py) usa uma sessão HTTP simulada: cobre os três recursos (usuários, produtos e carrinhos), respostas inválidas, timeout, falha de conexão, erro HTTP, validação de parâmetros e fechamento da sessão. Essa suíte não substitui a verificação real da API descrita na seção 10.8.
 
 Nos testes de configuração, [tests/scaling/test_config.py](tests/scaling/test_config.py) verifica valores padrão e customizados, limites e arquivos Compose ausentes. [tests/scaling/test_docker_monitor.py](tests/scaling/test_docker_monitor.py) verifica filtros/labels do Compose, estado e saúde de containers e propagação de erros com cliente Docker simulado; seus testes unitários, isoladamente, não substituem as verificações de containers reais do capítulo 4.
 
@@ -821,17 +1069,17 @@ Além da suíte completa, o histórico de execução dos módulos de autoscaling
 | RedisMonitor com cobertura | 8 aprovados, 100% | Inclui falhas de conexão e consulta da fila. |
 | WorkerMonitor | 8 aprovados | Execução específica registrada para identificação e inspeção de workers. |
 
-Esses resultados são execuções específicas anteriores, não devem ser somados aos 138 testes da suíte completa. O histórico também registra uma suíte global anterior do pacote `autoscaling` com 119 aprovados e 90,29% de cobertura; a decomposição por arquivo anotada naquela execução soma 107, portanto não é apresentada como total atual. A ressalva histórica sobre uma versão sobrescrita de `test_docker_monitor.py` refere-se àquela revisão antiga: o arquivo atual contém testes próprios do `DockerMonitor` e está incluído na execução de 126 testes de `tests/scaling` acima.
+Esses resultados são execuções específicas anteriores, não devem ser somados aos 141 testes da suíte completa. O histórico também registra uma suíte global anterior do pacote `autoscaling` com 119 aprovados e 90,29% de cobertura; a decomposição por arquivo anotada naquela execução soma 107, portanto não é apresentada como total atual. A ressalva histórica sobre uma versão sobrescrita de `test_docker_monitor.py` refere-se àquela revisão antiga: o arquivo atual contém testes próprios do `DockerMonitor` e está incluído na execução de 126 testes de `tests/scaling` acima.
 
 O histórico anexado registra verificações anteriores de `ruff check`, `ruff format --check` e compilação de `controller.py` e `worker_drainer.py` sem erros. Na revalidação atual, `uv run ruff check autoscaling tests src scripts` passou; `uv run ruff format --check autoscaling tests src scripts` apontou uma formatação pendente em `scripts/trigger_calango_dag.py` (os outros 30 arquivos verificados estavam formatados). Esse script auxiliar não foi usado nas execuções de carga descritas aqui e não foi alterado.
 
 Os testes verificam regras de escala, falhas de conexão, limites, drenagem segura, tasks ativas/reservadas e tratamento de erros. Eles complementam os testes operacionais anteriores, que consultam os serviços Docker realmente em execução.
 
-# 5. Workers com quantidade fixa inicial
+# 5. Execução inicial com três workers
 
-## 5.1. Carga inicial dos três workers
+## 5.1. Carga inicial limitada a três workers
 
-Arquivo utilizado: `docker-compose-workers-dynamic.yaml`.
+O comando registrado para a inicialização usa `airflow-workers/docker-compose-workers-dynamic.yaml` e define três réplicas com `--scale`. Portanto, o que se comprova nesta etapa é a capacidade inicial limitada a três workers, não o uso da definição estática com três serviços nomeados. A configuração estática apresentada na seção 3.3 é uma alternativa disponível no repositório, mas não há saída preservada que comprove sua execução nesta etapa.
 
 Comando:
 
@@ -849,15 +1097,27 @@ Container airflow-workers-airflow-worker-2 Started
 Container airflow-workers-airflow-worker-3 Started
 ```
 
-# 6. Interrupção e destruição dos workers
+# 6. Interrupção e remoção dos workers
 
-Comando utilizado para interromper e remover os containers do Compose de workers:
+Antes da remoção, a inspeção Celery confirmou um worker online e nenhuma task ativa ou reservada. Em seguida, foi executado o comando abaixo para interromper e remover todos os containers do Compose dinâmico de workers:
 
 ```powershell
 docker compose --env-file .env -f airflow-workers/docker-compose-workers-dynamic.yaml down
 ```
 
-Os serviços centrais não foram removidos. Isso mantém PostgreSQL, Redis, Scheduler, Webserver e Flower disponíveis para o arquivo dinâmico dos workers.
+Saída da execução complementar de confirmação:
+
+```text
+Container airflow-workers-airflow-worker-1 Stopping
+Container airflow-workers-airflow-worker-1 Stopped
+Container airflow-workers-airflow-worker-1 Removing
+Container airflow-workers-airflow-worker-1 Removed
+Verificacao: nenhum container do projeto airflow-workers permanece.
+airflow-scheduler Up About an hour (healthy)
+Servicos centrais preservados.
+```
+
+A saída integral foi preservada em [evidencias/workers_down_20261206.txt](evidencias/workers_down_20261206.txt). Esta confirmação foi coletada depois das evidências históricas de escala: naquele momento havia um worker ativo, sem tasks em execução ou reservadas. O comando removeu os workers sem remover Scheduler, Webserver, Redis ou bancos. Ela complementa a evidência histórica de scale-down de cinco para dois da seção 7.3, sem alterar a afirmação de que o registro inicial com três workers usou o Compose dinâmico.
 
 # 7. Workers dinâmicos
 
@@ -921,7 +1181,11 @@ Container airflow-workers-airflow-worker-3 Stopping
 Container airflow-workers-airflow-worker-5 Removed
 Container airflow-workers-airflow-worker-4 Removed
 Container airflow-workers-airflow-worker-3 Removed
+2 nodes online.
+Online nodes counted: 2
 ```
+
+O trecho corresponde à execução registrada em [evidencias/workers_scale_2.txt](evidencias/workers_scale_2.txt): três containers foram interrompidos e removidos durante a redução, e a inspeção Celery confirmou dois nós online. Essa saída é posterior às evidências de três e cinco workers; as diferenças representam as etapas de escala, não estados simultâneos.
 
 Serviços restantes:
 
@@ -1137,10 +1401,10 @@ uv run pytest tests -q
 Saída:
 
 ```text
-138 passed in 0.98s
+141 passed in 2.68s
 ```
 
-Saída completa da execução atual: `evidencias/tests_full_suite_20261206.txt`.
+Saída da revalidação e resultados por grupo: `evidencias/tests_full_suite_20261206_revalidated.txt`. O arquivo `evidencias/tests_full_suite_20261206.txt` contém a execução anterior, com 138 testes, antes da inclusão dos dois casos adicionais do gerador PDF.
 
 ## 10.2. Descoberta das DAGs
 
