@@ -1,0 +1,2 @@
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+[2026-12-06T04:04:39.404+0000] {db.py:1812} INFO - Connection successful.

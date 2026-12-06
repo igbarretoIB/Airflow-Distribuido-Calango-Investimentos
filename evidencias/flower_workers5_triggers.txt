@@ -1,0 +1,21 @@
+﻿Trigger batch UTC base: 2026-12-06T03:39:06.1413526Z
+RUN_ID=flower_workers5_20261206T033906Z_01 EXEC_DATE=2026-12-06T03:39:07Z EXIT=0
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+[2026-12-06T03:39:08.504+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+[{"conf": {}, "dag_id": "calango_autoscaling_simulation", "dag_run_id": "flower_workers5_20261206T033906Z_01", "data_interval_start": "2026-12-06 03:39:07+00:00", "data_interval_end": "2026-12-06 03:39:07+00:00", "end_date": null, "external_trigger": "True", "last_scheduling_decision": null, "logical_date": "2026-12-06 03:39:07+00:00", "run_type": "manual", "start_date": null, "state": "queued"}]
+RUN_ID=flower_workers5_20261206T033906Z_02 EXEC_DATE=2026-12-06T03:39:08Z EXIT=0
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+[2026-12-06T03:39:11.696+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+[{"conf": {}, "dag_id": "calango_autoscaling_simulation", "dag_run_id": "flower_workers5_20261206T033906Z_02", "data_interval_start": "2026-12-06 03:39:08+00:00", "data_interval_end": "2026-12-06 03:39:08+00:00", "end_date": null, "external_trigger": "True", "last_scheduling_decision": null, "logical_date": "2026-12-06 03:39:08+00:00", "run_type": "manual", "start_date": null, "state": "queued"}]
+RUN_ID=flower_workers5_20261206T033906Z_03 EXEC_DATE=2026-12-06T03:39:09Z EXIT=0
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+[2026-12-06T03:39:15.097+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+[{"conf": {}, "dag_id": "calango_autoscaling_simulation", "dag_run_id": "flower_workers5_20261206T033906Z_03", "data_interval_start": "2026-12-06 03:39:09+00:00", "data_interval_end": "2026-12-06 03:39:09+00:00", "end_date": null, "external_trigger": "True", "last_scheduling_decision": null, "logical_date": "2026-12-06 03:39:09+00:00", "run_type": "manual", "start_date": null, "state": "queued"}]
+RUN_ID=flower_workers5_20261206T033906Z_04 EXEC_DATE=2026-12-06T03:39:10Z EXIT=0
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+[2026-12-06T03:39:18.659+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+[{"conf": {}, "dag_id": "calango_autoscaling_simulation", "dag_run_id": "flower_workers5_20261206T033906Z_04", "data_interval_start": "2026-12-06 03:39:10+00:00", "data_interval_end": "2026-12-06 03:39:10+00:00", "end_date": null, "external_trigger": "True", "last_scheduling_decision": null, "logical_date": "2026-12-06 03:39:10+00:00", "run_type": "manual", "start_date": null, "state": "queued"}]
+RUN_ID=flower_workers5_20261206T033906Z_05 EXEC_DATE=2026-12-06T03:39:11Z EXIT=0
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+[2026-12-06T03:39:21.982+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+[{"conf": {}, "dag_id": "calango_autoscaling_simulation", "dag_run_id": "flower_workers5_20261206T033906Z_05", "data_interval_start": "2026-12-06 03:39:11+00:00", "data_interval_end": "2026-12-06 03:39:11+00:00", "end_date": null, "external_trigger": "True", "last_scheduling_decision": null, "logical_date": "2026-12-06 03:39:11+00:00", "run_type": "manual", "start_date": null, "state": "queued"}]

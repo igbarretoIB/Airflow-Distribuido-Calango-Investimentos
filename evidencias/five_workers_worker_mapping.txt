@@ -1,0 +1,5 @@
+airflow-workers-airflow-worker-1 | hostname=0a3092ea002e | Celery node=celery@0a3092ea002e
+airflow-workers-airflow-worker-2 | hostname=0a95d3270245 | Celery node=celery@0a95d3270245
+airflow-workers-airflow-worker-3 | hostname=411bcfdf09d2 | Celery node=celery@411bcfdf09d2
+airflow-workers-airflow-worker-4 | hostname=0267dba5787c | Celery node=celery@0267dba5787c
+airflow-workers-airflow-worker-5 | hostname=e3dcb689536b | Celery node=celery@e3dcb689536b

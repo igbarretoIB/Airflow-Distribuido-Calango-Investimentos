@@ -1,0 +1,12 @@
+﻿->  celery@411bcfdf09d2: OK
+        pong
+->  celery@e3dcb689536b: OK
+        pong
+->  celery@0267dba5787c: OK
+        pong
+->  celery@0a95d3270245: OK
+        pong
+->  celery@0a3092ea002e: OK
+        pong
+
+5 nodes online.

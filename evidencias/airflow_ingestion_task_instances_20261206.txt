@@ -1,0 +1,7 @@
+           dag_id            |                run_id                |      task_id       |  state  |          start_date           |           end_date            
+-----------------------------+--------------------------------------+--------------------+---------+-------------------------------+-------------------------------
+ calango_fakestore_ingestion | scheduled__2026-12-06T03:00:00+00:00 | capturar_carrinhos | success | 2026-12-06 04:00:02.435909+00 | 2026-12-06 04:00:03.384522+00
+ calango_fakestore_ingestion | scheduled__2026-12-06T03:00:00+00:00 | capturar_produtos  | success | 2026-12-06 04:00:02.384462+00 | 2026-12-06 04:00:04.047944+00
+ calango_fakestore_ingestion | scheduled__2026-12-06T03:00:00+00:00 | capturar_usuarios  | success | 2026-12-06 04:00:02.376336+00 | 2026-12-06 04:00:03.325995+00
+(3 rows)
+

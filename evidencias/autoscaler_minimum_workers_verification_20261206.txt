@@ -1,0 +1,29 @@
+Verificacao final apos reducao automatica - 2026-12-06
+
+--- Containers do servico airflow-worker ---
+NAMES STATUS
+airflow-workers-airflow-worker-1 Up 4 hours (healthy)
+
+--- Redis: tamanho da fila default ---
+0
+
+--- Celery inspect ping ---
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+->  celery@0a3092ea002e: OK
+        pong
+
+1 node online.
+
+--- Celery inspect active ---
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+->  celery@0a3092ea002e: OK
+    - empty -
+
+1 node online.
+
+--- Celery inspect reserved ---
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+->  celery@0a3092ea002e: OK
+    - empty -
+
+1 node online.

@@ -1,0 +1,72 @@
+Concurrent trigger batch started: 2026-12-06T03:28:33+00:00
+Unique execution dates and run IDs were used.
+[0] workers_dist_20261206T032833Z_01
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_01       | 03:28:33+00:00      | 03:28:33+00:00      |          |                  |                      | 03:28:33+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_02
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_02       | 03:28:34+00:00      | 03:28:34+00:00      |          |                  |                      | 03:28:34+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_03
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_03       | 03:28:35+00:00      | 03:28:35+00:00      |          |                  |                      | 03:28:35+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_04
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_04       | 03:28:36+00:00      | 03:28:36+00:00      |          |                  |                      | 03:28:36+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_05
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_05       | 03:28:37+00:00      | 03:28:37+00:00      |          |                  |                      | 03:28:37+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_06
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_06       | 03:28:38+00:00      | 03:28:38+00:00      |          |                  |                      | 03:28:38+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_07
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_07       | 03:28:39+00:00      | 03:28:39+00:00      |          |                  |                      | 03:28:39+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_08
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_08       | 03:28:40+00:00      | 03:28:40+00:00      |          |                  |                      | 03:28:40+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_09
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_09       | 03:28:41+00:00      | 03:28:41+00:00      |          |                  |                      | 03:28:41+00:00      |          |            |
+[0] workers_dist_20261206T032833Z_10
+[2026-12-06T03:28:43.071+0000] {__init__.py:43} INFO - Loaded API auth backend: airflow.api.auth.backend.session
+     |                     |                     |                     |                     |          |                  | last_scheduling_deci |                     |          |            |       
+conf | dag_id              | dag_run_id          | data_interval_start | data_interval_end   | end_date | external_trigger | sion                 | logical_date        | run_type | start_date | state 
+=====+=====================+=====================+=====================+=====================+==========+==================+======================+=====================+==========+============+=======
+{}   | calango_autoscaling | workers_dist_202612 | 2026-12-06          | 2026-12-06          | None     | True             | None                 | 2026-12-06          | manual   | None       | queued
+     | _simulation         | 06T032833Z_10       | 03:28:42+00:00      | 03:28:42+00:00      |          |                  |                      | 03:28:42+00:00      |          |            |

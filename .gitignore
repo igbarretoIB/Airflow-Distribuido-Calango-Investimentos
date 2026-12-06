@@ -1,0 +1,193 @@
+
+# ============================================================
+# CALANGO INVESTIMENTOS
+# Projeto: Airflow Distributed
+#
+# Objetivo:
+# Definir arquivos e diretórios que não devem ser versionados
+# pelo Git.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. VARIÁVEIS DE AMBIENTE E CREDENCIAIS
+# ------------------------------------------------------------
+
+# Arquivos com credenciais e configurações locais.
+.env
+.env.*
+!.env.example
+
+# Certificados e chaves privadas.
+*.pem
+*.key
+*.crt
+
+
+# ------------------------------------------------------------
+# 2. PYTHON
+# ------------------------------------------------------------
+
+# Cache e arquivos compilados do Python.
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais.
+.venv/
+venv/
+env/
+
+# Ferramentas de desenvolvimento.
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Distribuições e pacotes Python.
+build/
+dist/
+*.egg-info/
+
+
+# ------------------------------------------------------------
+# 3. APACHE AIRFLOW
+# ------------------------------------------------------------
+
+# Logs gerados pelas execuções das DAGs.
+logs/
+
+# Arquivos temporários do Airflow.
+airflow.db
+airflow.db-journal
+
+# Arquivos de configuração locais.
+airflow.cfg.local
+
+
+# ------------------------------------------------------------
+# 4. DOCKER E CONTAINERS
+# ------------------------------------------------------------
+
+# Arquivos temporários.
+*.pid
+*.sock
+
+# Volumes locais de desenvolvimento.
+docker-data/
+postgres-data/
+redis-data/
+
+# Não ignorar Dockerfile, Compose ou configurações versionáveis.
+
+
+# ------------------------------------------------------------
+# 5. LOGS E ARQUIVOS TEMPORÁRIOS
+# ------------------------------------------------------------
+
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# Diretórios temporários.
+tmp/
+temp/
+.cache/
+
+
+# ------------------------------------------------------------
+# 6. DASH E APLICAÇÕES WEB
+# ------------------------------------------------------------
+
+# Cache e arquivos temporários de aplicações.
+.dash-cache/
+.streamlit/
+instance/
+
+# Arquivos gerados localmente.
+*.sqlite
+*.sqlite3
+
+
+# ------------------------------------------------------------
+# 7. SISTEMA OPERACIONAL
+# ------------------------------------------------------------
+
+# Windows.
+Thumbs.db
+Desktop.ini
+
+# macOS.
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux.
+*~
+
+
+# ------------------------------------------------------------
+# 8. EDITORES E IDEs
+# ------------------------------------------------------------
+
+# Visual Studio Code.
+.vscode/
+
+# PyCharm e IntelliJ.
+.idea/
+
+# Arquivos de configuração de editores.
+*.sublime-workspace
+
+
+# ------------------------------------------------------------
+# 9. DOCUMENTAÇÃO E ARQUIVOS GERADOS
+# ------------------------------------------------------------
+
+# Site estático gerado pelo MkDocs.
+site/
+
+# PDFs temporários e relatórios locais.
+# As evidências oficiais do projeto devem ser preservadas.
+
+
+# ------------------------------------------------------------
+# 10. TESTES E COBERTURA
+# ------------------------------------------------------------
+
+.coverage.*
+coverage.xml
+nosetests.xml
+junit.xml
+
+
+# ------------------------------------------------------------
+# 11. ARQUIVOS DE DEPENDÊNCIAS LOCAIS
+# ------------------------------------------------------------
+
+# Não ignorar pyproject.toml ou uv.lock.
+# Ambos devem ser versionados para garantir reprodutibilidade.
+
+
+# ------------------------------------------------------------
+# 12. ARQUIVOS DE SEGURANÇA
+# ------------------------------------------------------------
+
+# Dumps de bancos de dados.
+*.dump
+*.sql.gz
+*.backup
+
+# Arquivos contendo tokens e segredos.
+secrets/
+credentials.json
+service-account*.json
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/

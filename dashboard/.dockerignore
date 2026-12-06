@@ -1,0 +1,17 @@
+﻿.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+.coverage
+htmlcov/
+*.log
+app_*.py
+inspecionar_*.py
+recuperar_funcoes.py
+Dockerfile.antes_*
+docker-compose-dashboard.antes_*.yaml

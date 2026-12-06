@@ -1,0 +1,11 @@
+2026-12-06 00:59:50 | INFO | Cliente FakeStore inicializado. URL: https://fakestoreapi.com | Timeout: 30.0 segundos
+2026-12-06 00:59:50 | INFO | Consultando recurso da FakeStore API: users
+2026-12-06 00:59:51 | INFO | Recurso 'users' obtido com sucesso. Registros: 10
+2026-12-06 00:59:51 | INFO | Consultando recurso da FakeStore API: products
+2026-12-06 00:59:52 | INFO | Recurso 'products' obtido com sucesso. Registros: 20
+2026-12-06 00:59:52 | INFO | Consultando recurso da FakeStore API: carts
+2026-12-06 00:59:52 | INFO | Recurso 'carts' obtido com sucesso. Registros: 7
+2026-12-06 00:59:52 | INFO | Conexão com a FakeStore API validada.
+2026-12-06 00:59:52 | INFO | Usuários: 10 registros recebidos.
+2026-12-06 00:59:52 | INFO | Produtos: 20 registros recebidos.
+2026-12-06 00:59:52 | INFO | Carrinhos: 7 registros recebidos.

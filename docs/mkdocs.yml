@@ -1,0 +1,160 @@
+
+site_name: Guess Game
+site_description: Documentação técnica e guia do usuário da aplicação Guess Game
+site_author: Igor Barreto e Fernando Augusto Medeiros Silva
+
+repo_url: https://github.com/igbarretoIB/Docker_guess_game
+repo_name: igbarretoIB/Docker_guess_game
+edit_uri: edit/master/docs/docs/
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: pt-BR
+  logo: assets/docker_logo.png
+  favicon: assets/docker_logo.png
+
+  features:
+    - navigation.tabs
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.action.view
+    - content.action.edit
+
+plugins:
+  - search
+
+  - git-revision-date-localized:
+      enable_creation_date: true
+      type: date
+
+  - glightbox:
+      zoomable: true
+      draggable: true
+      auto_caption: true
+
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths:
+            - .
+          options:
+            docstring_style: google
+            docstring_section_style: table
+            show_source: true
+            show_signature: true
+            show_signature_annotations: true
+            show_root_heading: true
+            show_category_heading: true
+            members_order: source
+            separate_signature: true
+            inherited_members: true
+
+nav:
+  - Início:
+      - Apresentação: index.md
+      - Visão geral do projeto: inicio/inicio.md
+      - O problema: inicio/problema.md
+      - Arquitetura: inicio/arquitetura.md
+
+  - Guia do usuário:
+      - Como jogar: guia_do_usuario.md
+
+  - Backend:
+      - Visão geral: backend/backend.md
+      - Pacote Guess: backend/guess.md
+      - Persistência e Repository: backend/repository.md
+  
+
+  - Frontend:
+      - Visão geral: frontend/frontend.md
+      - Componentes React: frontend/componentes.md
+      - Navegação: frontend/navegacao.md
+      - html: frontend/html.md
+      - css: frontend/css.md
+      - javascript: frontend/javascript.md
+      - react: frontend/react.md
+      - typescript: frontend/typescript.md
+   
+
+  - Testes:
+      - Visão geral: testes/testes.md
+      - Backend - Pytest: testes/backend.md
+      - Frontend - Jest: testes/jest.md
+      - Testes E2E - Cypress: testes/cypress.md
+      - pytest: testes/pytest.md
+
+  - Docker:
+      - Dockerfiles: docker/dockerfiles.md
+      - Docker Compose: docker/docker-compose.md
+      - Comandos: docker/comandos-docker.md
+
+  - API:
+      - Visão geral: api/api.md
+      - Endpoints: api/endpoints.md
+      - FLASK: api/flask.md
+  
+  - nginx:
+      - nginx: nginx/nginx.md
+      - frontend-nginx: nginx/frontend-nginx.md
+      - docs-nginx: nginx/docs-nginx.md
+
+  - documentação:
+    - mkdocs: docs/mkdocs.md
+    - mkdocs-yml: docs/mkdocs-yml.md
+    - java-script: docs/docs-javascripts.md
+    - stylesheets: docs/docs-stylesheets.md
+    - serve-docs: docs/serve-docs.md
+  
+  - github:
+    - gh: github/gh.md
+    - github: github/github.md
+    - github-actions: github/github-actions.md
+
+  - Referência técnica:
+      - Código Python: referencias/python.md
+      - Módulos: referencias/modulos.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+  - pymdownx.snippets:
+      base_path: .
+
+extra_css:
+  - stylesheets/puc-minas.css
+  - stylesheets/architecture-viewer.css
+
+extra_javascript:
+  - https://unpkg.com/mermaid@11/dist/mermaid.min.js
+  - javascripts/mermaid-init.js
+  - javascripts/architecture-viewer.js
+
+copyright: Copyright © 2026 Guess Game

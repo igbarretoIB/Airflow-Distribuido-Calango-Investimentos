@@ -1,0 +1,67 @@
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: calango-dashboard:1.0.0
+    container_name: calango-dashboard
+
+    restart: unless-stopped
+
+    ports:
+      - "8050:8050"
+
+    environment:
+      DASH_DB_USER: ${DASH_DB_USER:-airflow_monitor}
+      DASH_DB_PASSWORD: ${DASH_DB_PASSWORD:?DASH_DB_PASSWORD nao configurada}
+      DASH_DB_HOST: airflow-postgres
+      DASH_DB_PORT: "5432"
+      DASH_DB_NAME: airflow
+
+      # Conexão independente e somente leitura com o banco de negócio.
+      MARKETPLACE_DB_USER: ${CALANGO_POSTGRES_USER:-calango_admin}
+      MARKETPLACE_DB_PASSWORD: ${CALANGO_POSTGRES_PASSWORD:?CALANGO_POSTGRES_PASSWORD nao configurada}
+      MARKETPLACE_DB_HOST: calango-postgres
+      MARKETPLACE_DB_PORT: "5432"
+      MARKETPLACE_DB_NAME: ${CALANGO_POSTGRES_DB:-calango_api}
+
+      AIRFLOW_API_URL: http://airflow-webserver:8080
+
+      REDIS_HOST: airflow-redis
+      REDIS_PORT: "6379"
+      REDIS_BROKER_DB: ${REDIS_BROKER_DB:-0}
+      CELERY_DEFAULT_QUEUE: default
+
+      DASH_PORT: "8050"
+      DASH_REFRESH_INTERVAL: ${DASH_REFRESH_INTERVAL:-10000}
+
+      AUTOSCALER_MIN_WORKERS: ${AUTOSCALER_MIN_WORKERS:-1}
+      AUTOSCALER_INITIAL_WORKERS: ${AUTOSCALER_INITIAL_WORKERS:-3}
+      AUTOSCALER_MAX_WORKERS: ${AUTOSCALER_MAX_WORKERS:-5}
+      CELERY_WORKER_CONCURRENCY: ${CELERY_WORKER_CONCURRENCY:-2}
+      AUTOSCALER_CHECK_INTERVAL: ${AUTOSCALER_CHECK_INTERVAL:-10}
+      AUTOSCALER_SCALE_UP_THRESHOLD: ${AUTOSCALER_SCALE_UP_THRESHOLD:-2}
+      AUTOSCALER_SCALE_DOWN_THRESHOLD: ${AUTOSCALER_SCALE_DOWN_THRESHOLD:-0}
+      AUTOSCALER_COOLDOWN: ${AUTOSCALER_COOLDOWN:-30}
+      AUTOSCALER_SCALE_DOWN_STABILIZATION: ${AUTOSCALER_SCALE_DOWN_STABILIZATION:-3}
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    networks:
+      - calango-net
+
+networks:
+  calango-net:
+    external: true
+    name: calango-net
+

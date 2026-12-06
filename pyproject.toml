@@ -1,0 +1,172 @@
+
+[project]
+name = "calango-airflow-investimentos-projeto"
+version = "0.1.0"
+description = "Pipeline distribuÃ­do de ingestÃ£o de dados com Apache Airflow e Celery para a Calango Investimentos."
+requires-python = ">=3.11"
+dependencies = [
+    "psycopg2-binary>=2.9,<3",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "sqlalchemy>=2,<3",
+]
+
+[dependency-groups]
+autoscaling = [
+    "celery==5.4.0",
+    "docker>=7,<8",
+    "redis>=5,<7",
+]
+dash = [
+    "dash>=2.18,<4",
+    "pandas>=2.2,<3",
+    "plotly>=5.24,<7",
+]
+
+dev = [
+    "mypy>=1.15,<2",
+    "pytest>=8,<9",
+    "pytest-cov>=6,<7",
+    "ruff>=0.11,<1",
+    "taskipy>=1.14.1",
+]
+
+docs = [
+    "mkdocs-git-revision-date-localized-plugin>=1.4,<2",
+    "mkdocs-glightbox>=0.4,<1",
+    "mkdocs-material>=9.6,<10",
+    "mkdocs-mermaid2-plugin>=1.2,<2",
+    "mkdocstrings[python]>=0.29,<1",
+]
+
+[tool.uv]
+package = false
+
+# --------------------------------------------------
+# Ruff: qualidade, padronizaÃ§Ã£o e formataÃ§Ã£o
+# --------------------------------------------------
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+indent-width = 4
+src = ["src", "dags", "tests", "dashboard", "autoscaling"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # Erros de estilo (pycodestyle)
+    "F",     # Erros lÃ³gicos e imports (Pyflakes)
+    "I",     # OrganizaÃ§Ã£o de imports (isort)
+    "B",     # PossÃ­veis bugs (flake8-bugbear)
+    "UP",    # ModernizaÃ§Ã£o de sintaxe Python
+    "D",     # Docstrings (pydocstyle)
+]
+
+ignore = [
+    "D203",  # Conflita com D211
+    "D213",  # Conflita com D212
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+# --------------------------------------------------
+# Pytest: configuraÃ§Ã£o dos testes automatizados
+# --------------------------------------------------
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+markers = [
+    "unit: testes unitÃ¡rios",
+    "integration: testes de integraÃ§Ã£o",
+    "api: testes de integraÃ§Ã£o com a FakeStore API",
+    "database: testes relacionados ao banco de dados",
+    "airflow: testes relacionados Ã s DAGs do Airflow",
+    "autoscaling: testes do mecanismo de autoscaling",
+]
+
+# --------------------------------------------------
+# Mypy: anÃ¡lise estÃ¡tica e verificaÃ§Ã£o de tipos
+# --------------------------------------------------
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_return_any = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+show_error_codes = true
+pretty = true
+
+# --------------------------------------------------
+# Coverage: cobertura dos testes automatizados
+# --------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = [
+    "src",
+    "dags",
+    "autoscaling",
+]
+
+omit = [
+    "*/__init__.py",
+    "*/tests/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+precision = 2
+fail_under = 70
+
+[tool.taskipy.tasks]
+
+# ============================================================
+# QUALIDADE E PADRONIZAÃ‡ÃƒO DO CÃ“DIGO
+# ============================================================
+
+lint = "ruff check ."
+fix = "ruff check --fix ."
+format = "ruff format ."
+format-check = "ruff format --check ."
+compile = "python -m compileall ."
+
+# ============================================================
+# TESTES AUTOMATIZADOS
+# ============================================================
+
+test = "pytest tests -v"
+test-coverage = "pytest tests --cov=src --cov-report=term-missing --cov-fail-under=70"
+full-coverage = "python scripts/generate_coverage.py"
+
+# ============================================================
+# VALIDAÃ‡ÃƒO GERAL
+# ============================================================
+
+validate = "task lint && task format-check && task compile"
+
+# ============================================================
+# CORREÃ‡ÃƒO E VALIDAÃ‡ÃƒO COMPLETA
+# ============================================================
+
+fix-all = "task fix && task format && task validate"

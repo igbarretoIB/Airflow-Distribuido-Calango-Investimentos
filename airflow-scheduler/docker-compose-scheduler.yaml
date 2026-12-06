@@ -1,0 +1,435 @@
+
+# =============================================================================
+# CALANGO AIRFLOW INVESTIMENTOS
+# Infraestrutura central do Apache Airflow com CeleryExecutor
+# =============================================================================
+#
+# PostgreSQL 1:
+#   - Metadados do Airflow.
+#   - Backend de resultados do Celery.
+#
+# PostgreSQL 2:
+#   - Banco calango_api: dados recebidos das APIs.
+#   - Banco calango_dags: resultados processados pelas DAGs.
+#
+# Rede compartilhada: calango-net
+#
+# Serviços:
+#   Airflow:          http://localhost:8080
+#   Flower:           http://localhost:5555
+#   Redis Commander:  http://localhost:8081
+#
+# Execute os comandos a partir da raiz do projeto.
+# Não utilize docker compose down -v.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# IDENTIFICAÇÃO DO PROJETO
+# -----------------------------------------------------------------------------
+
+name: airflow-scheduler
+
+
+# =============================================================================
+# CONFIGURAÇÕES COMPARTILHADAS DO AIRFLOW
+# =============================================================================
+
+x-airflow-common-env: &airflow-common-env
+
+  # Executor
+  AIRFLOW__CORE__EXECUTOR: "${AIRFLOW__CORE__EXECUTOR:-CeleryExecutor}"
+
+  # PostgreSQL de metadados do Airflow
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://${POSTGRES_USER:?Defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/${POSTGRES_DB:?Defina POSTGRES_DB no .env}"
+
+  # Redis - broker Celery
+  AIRFLOW__CELERY__BROKER_URL: "redis://redis:6379/${REDIS_BROKER_DB:-0}"
+
+  # PostgreSQL - backend de resultados Celery
+  AIRFLOW__CELERY__RESULT_BACKEND: "db+postgresql://${POSTGRES_USER:?Defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/${POSTGRES_DB:?Defina POSTGRES_DB no .env}"
+
+  # Segurança
+  AIRFLOW__CORE__FERNET_KEY: "${AIRFLOW__CORE__FERNET_KEY:?Defina AIRFLOW__CORE__FERNET_KEY no .env}"
+  AIRFLOW__WEBSERVER__SECRET_KEY: "${AIRFLOW__WEBSERVER__SECRET_KEY:?Defina AIRFLOW__WEBSERVER__SECRET_KEY no .env}"
+
+  # Configurações gerais
+  AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+  AIRFLOW__CORE__LOAD_EXAMPLES: "${AIRFLOW__CORE__LOAD_EXAMPLES:-false}"
+  AIRFLOW__CORE__DEFAULT_TIMEZONE: "${AIRFLOW__CORE__DEFAULT_TIMEZONE:-America/Sao_Paulo}"
+  AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: "${AIRFLOW__CORE__DEFAULT_TIMEZONE:-America/Sao_Paulo}"
+  AIRFLOW__CORE__CATCHUP_BY_DEFAULT: "${AIRFLOW__CORE__CATCHUP_BY_DEFAULT:-false}"
+
+  # Concorrência
+  AIRFLOW__CORE__PARALLELISM: "${AIRFLOW__CORE__PARALLELISM:-32}"
+  AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "${AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG:-10}"
+  AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "${AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG:-16}"
+
+  # Logging
+  AIRFLOW__LOGGING__LOGGING_LEVEL: "${LOG_LEVEL:-INFO}"
+
+
+# =============================================================================
+# CONFIGURAÇÃO COMUM DOS CONTAINERS AIRFLOW
+# =============================================================================
+
+x-airflow-common: &airflow-common
+
+  image: "apache/airflow:${AIRFLOW_VERSION:-2.10.3}"
+
+  user: "${AIRFLOW_UID:-50000}:0"
+
+  environment: *airflow-common-env
+
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+  networks:
+    - airflow-net
+
+
+# =============================================================================
+# SERVIÇOS
+# =============================================================================
+
+services:
+
+  # ===========================================================================
+  # POSTGRESQL 1 - METADADOS DO AIRFLOW
+  # ===========================================================================
+
+  postgres:
+
+    image: postgres:13
+
+    container_name: airflow-postgres
+
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:?Defina POSTGRES_USER no .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}"
+      POSTGRES_DB: "${POSTGRES_DB:?Defina POSTGRES_DB no .env}"
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - -U
+        - "${POSTGRES_USER}"
+        - -d
+        - "${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    networks:
+      airflow-net:
+        aliases:
+          - airflow-postgres
+
+
+  # ===========================================================================
+  # POSTGRESQL 2 - DADOS DAS APIS E RESULTADOS DAS DAGs
+  # ===========================================================================
+
+  postgres-calango:
+
+    image: postgres:16
+
+    container_name: calango-postgres
+
+    environment:
+      POSTGRES_USER: "${CALANGO_POSTGRES_USER:?Defina CALANGO_POSTGRES_USER no .env}"
+      POSTGRES_PASSWORD: "${CALANGO_POSTGRES_PASSWORD:?Defina CALANGO_POSTGRES_PASSWORD no .env}"
+      POSTGRES_DB: "${CALANGO_POSTGRES_DB:-calango_api}"
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - calango-data:/var/lib/postgresql/data
+
+      # Opcional: scripts de inicialização executados apenas
+      # na primeira inicialização de um volume vazio.
+      # - ./sql/calango-init.sql:/docker-entrypoint-initdb.d/01-calango-init.sql:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    restart: unless-stopped
+
+    networks:
+      airflow-net:
+        aliases:
+          - calango-postgres
+
+
+  # ===========================================================================
+  # REDIS - BROKER DE MENSAGENS DO CELERY
+  # ===========================================================================
+
+  redis:
+
+    image: redis:7.2
+
+    container_name: airflow-redis
+
+    ports:
+      - "6379:6379"
+
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    networks:
+      airflow-net:
+        aliases:
+          - airflow-redis
+
+
+  # ===========================================================================
+  # REDIS COMMANDER
+  # ===========================================================================
+
+  redis-commander:
+
+    image: rediscommander/redis-commander:latest
+
+    container_name: airflow-redis-commander
+
+    environment:
+      REDIS_HOSTS: "local:redis:6379"
+
+    ports:
+      - "8081:8081"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - airflow-net
+
+
+  # ===========================================================================
+  # AIRFLOW INIT
+  # ===========================================================================
+
+  airflow-init:
+
+    <<: *airflow-common
+
+    container_name: airflow-dist-init
+
+    entrypoint: /bin/bash
+
+    environment:
+      <<: *airflow-common-env
+
+      _AIRFLOW_WWW_USER_USERNAME: "${_AIRFLOW_WWW_USER_USERNAME:?Defina o usuário administrador no .env}"
+      _AIRFLOW_WWW_USER_PASSWORD: "${_AIRFLOW_WWW_USER_PASSWORD:?Defina a senha do administrador no .env}"
+
+    command:
+      - -c
+      - |
+        set -e
+
+        echo "Iniciando a preparação do banco de metadados..."
+
+        airflow db migrate
+
+        echo "Verificando a existência do usuário administrador..."
+
+        if airflow users list --output json | python -c '
+        import json
+        import sys
+
+        username = sys.argv[1]
+        users = json.load(sys.stdin)
+
+        exists = any(
+            user.get("username") == username
+            for user in users
+        )
+
+        sys.exit(0 if exists else 1)
+        ' "$${_AIRFLOW_WWW_USER_USERNAME}"; then
+
+          echo "Usuário administrador já existe."
+
+        else
+
+          echo "Criando usuário administrador..."
+
+          airflow users create \
+            --username "$${_AIRFLOW_WWW_USER_USERNAME}" \
+            --password "$${_AIRFLOW_WWW_USER_PASSWORD}" \
+            --firstname Admin \
+            --lastname User \
+            --role Admin \
+            --email admin@example.com
+
+        fi
+
+        echo "Inicialização do Airflow concluída."
+
+    restart: "no"
+
+
+  # ===========================================================================
+  # AIRFLOW WEBSERVER
+  # ===========================================================================
+
+  airflow-webserver:
+
+    <<: *airflow-common
+
+    container_name: airflow-webserver
+
+    command: webserver
+
+    ports:
+      - "8080:8080"
+
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - http://localhost:8080/health
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+  # ===========================================================================
+  # AIRFLOW SCHEDULER
+  # ===========================================================================
+
+  airflow-scheduler:
+
+    <<: *airflow-common
+
+    container_name: airflow-scheduler
+
+    command: scheduler
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"'
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+
+  # ===========================================================================
+  # AIRFLOW TRIGGERER
+  # ===========================================================================
+
+  airflow-triggerer:
+
+    <<: *airflow-common
+
+    container_name: airflow-triggerer
+
+    command: triggerer
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+
+  # ===========================================================================
+  # FLOWER
+  # ===========================================================================
+
+  airflow-flower:
+
+    <<: *airflow-common
+
+    container_name: airflow-flower
+
+    command: celery flower
+
+    ports:
+      - "5555:5555"
+
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - http://localhost:5555/
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+
+# =============================================================================
+# VOLUMES PERSISTENTES
+# =============================================================================
+
+volumes:
+
+  # PostgreSQL de metadados do Airflow.
+  postgres-data:
+
+  # PostgreSQL dos dados do Calango.
+  calango-data:
+
+
+# =============================================================================
+# REDES
+# =============================================================================
+
+networks:
+
+  airflow-net:
+    external: true
+    name: calango-net

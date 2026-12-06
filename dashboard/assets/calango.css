@@ -1,0 +1,174 @@
+﻿:root {
+  --calango-green: #27845c;
+  --calango-green-dark: #176342;
+  --calango-green-soft: #e8f4ed;
+  --calango-bg: #f4f6f5;
+  --calango-surface: #ffffff;
+  --calango-text: #202b26;
+  --calango-muted: #6b7771;
+  --calango-border: #dfe6e1;
+  --calango-sidebar: #17251f;
+  --calango-danger: #c43d4b;
+  --calango-warning: #b7791f;
+  --calango-radius: 12px;
+  --calango-shadow: 0 2px 10px rgb(24 45 34 / 6%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#react-entry-point {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--calango-text);
+  background: var(--calango-bg);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.calango-app {
+  min-height: 100vh;
+}
+
+.calango-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 76px;
+  padding: 1rem clamp(1rem, 4vw, 2.5rem);
+  color: #fff;
+  background: var(--calango-sidebar);
+  border-bottom: 3px solid var(--calango-green);
+}
+
+.calango-brand {
+  margin: 0;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.calango-subtitle {
+  margin: 0.25rem 0 0;
+  color: #b8c8bf;
+  font-size: 0.85rem;
+}
+
+.calango-header-meta {
+  color: #d4e2da;
+  font-size: 0.82rem;
+  text-align: right;
+}
+
+.calango-content {
+  width: min(100%, 1600px);
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.calango-page-title {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  font-weight: 750;
+}
+
+.calango-page-description {
+  margin: 0 0 1.5rem;
+  color: var(--calango-muted);
+  line-height: 1.5;
+}
+
+.calango-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.calango-card {
+  min-width: 0;
+  padding: 1.15rem;
+  background: var(--calango-surface);
+  border: 1px solid var(--calango-border);
+  border-radius: var(--calango-radius);
+  box-shadow: var(--calango-shadow);
+}
+
+.calango-card-title {
+  margin: 0 0 0.75rem;
+  color: var(--calango-muted);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.calango-metric {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.calango-muted {
+  color: var(--calango-muted);
+}
+
+.calango-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.calango-status-healthy {
+  color: #176342;
+  background: #e4f4ea;
+}
+
+.calango-status-warning {
+  color: #895b12;
+  background: #fff3d8;
+}
+
+.calango-status-unhealthy {
+  color: #a52e3b;
+  background: #fde9eb;
+}
+
+.calango-section-title {
+  margin: 1.5rem 0 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.calango-footer {
+  padding: 1.25rem;
+  color: var(--calango-muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .calango-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .calango-header-meta {
+    text-align: left;
+  }
+
+  .calango-content {
+    padding: 1rem;
+  }
+}

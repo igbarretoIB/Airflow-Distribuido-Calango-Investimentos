@@ -1,0 +1,16 @@
+             dag_id             |                run_id                |  state  |          start_date           |           end_date            
+--------------------------------+--------------------------------------+---------+-------------------------------+-------------------------------
+ calango_fakestore_ingestion    | scheduled__2026-12-06T03:00:00+00:00 | success | 2026-12-06 04:00:01.087199+00 | 2026-12-06 04:00:04.542504+00
+ calango_autoscaling_simulation | flower_workers5_20261206T033906Z_05  | success | 2026-12-06 03:39:23.281067+00 | 2026-12-06 03:39:54.154122+00
+ calango_autoscaling_simulation | flower_workers5_20261206T033906Z_04  | success | 2026-12-06 03:39:19.128441+00 | 2026-12-06 03:39:50.541909+00
+ calango_autoscaling_simulation | flower_workers5_20261206T033906Z_03  | success | 2026-12-06 03:39:15.458025+00 | 2026-12-06 03:39:37.279319+00
+ calango_autoscaling_simulation | flower_workers5_20261206T033906Z_02  | success | 2026-12-06 03:39:12.16104+00  | 2026-12-06 03:39:33.631677+00
+ calango_autoscaling_simulation | flower_workers5_20261206T033906Z_01  | success | 2026-12-06 03:39:08.884344+00 | 2026-12-06 03:39:30.327158+00
+ calango_autoscaling_simulation | flower_workers5_20261206T033826Z_01  | success | 2026-12-06 03:38:29.924061+00 | 2026-12-06 03:38:51.03977+00
+ calango_autoscaling_simulation | flowerproof_20261206T033620Z_10      | success | 2026-12-06 03:37:09.414101+00 | 2026-12-06 03:37:30.752717+00
+ calango_autoscaling_simulation | flowerproof_20261206T033620Z_09      | success | 2026-12-06 03:37:09.414046+00 | 2026-12-06 03:37:30.748223+00
+ calango_autoscaling_simulation | flowerproof_20261206T033620Z_08      | success | 2026-12-06 03:37:09.413932+00 | 2026-12-06 03:37:30.742738+00
+ calango_autoscaling_simulation | flowerproof_20261206T033620Z_07      | success | 2026-12-06 03:36:48.344044+00 | 2026-12-06 03:37:29.169765+00
+ calango_autoscaling_simulation | flowerproof_20261206T033620Z_06      | success | 2026-12-06 03:36:48.343972+00 | 2026-12-06 03:37:09.448435+00
+(12 rows)
+

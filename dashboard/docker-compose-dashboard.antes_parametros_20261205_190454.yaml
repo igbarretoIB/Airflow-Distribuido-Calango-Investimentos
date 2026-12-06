@@ -1,0 +1,55 @@
+﻿services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: calango-dashboard:1.0.0
+    container_name: calango-dashboard
+
+    restart: unless-stopped
+
+    ports:
+      - "8050:8050"
+
+    environment:
+      DASH_DB_USER: ${DASH_DB_USER:-airflow_monitor}
+      DASH_DB_PASSWORD: ${DASH_DB_PASSWORD:?DASH_DB_PASSWORD nao configurada}
+      DASH_DB_HOST: airflow-postgres
+      DASH_DB_PORT: "5432"
+      DASH_DB_NAME: airflow
+
+      AIRFLOW_API_URL: http://airflow-webserver:8080
+
+      REDIS_HOST: airflow-redis
+      REDIS_PORT: "6379"
+      REDIS_BROKER_DB: ${REDIS_BROKER_DB:-0}
+      CELERY_DEFAULT_QUEUE: default
+
+      DASH_PORT: "8050"
+      DASH_REFRESH_INTERVAL: ${DASH_REFRESH_INTERVAL:-30}
+
+      AUTOSCALER_MIN_WORKERS: ${AUTOSCALER_MIN_WORKERS:-1}
+      AUTOSCALER_INITIAL_WORKERS: ${AUTOSCALER_INITIAL_WORKERS:-3}
+      AUTOSCALER_MAX_WORKERS: ${AUTOSCALER_MAX_WORKERS:-5}
+      CELERY_WORKER_CONCURRENCY: ${CELERY_WORKER_CONCURRENCY:-2}
+      AUTOSCALER_CHECK_INTERVAL: ${AUTOSCALER_CHECK_INTERVAL:-10}
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    networks:
+      - calango-net
+
+networks:
+  calango-net:
+    external: true
+    name: calango-net

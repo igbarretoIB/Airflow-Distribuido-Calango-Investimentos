@@ -1,0 +1,82 @@
+[
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_10",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:46+00:00",
+    "start_date": "2026-12-06T03:32:27.784339+00:00",
+    "end_date": "2026-12-06T03:32:49.178640+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_09",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:45+00:00",
+    "start_date": "2026-12-06T03:32:27.493932+00:00",
+    "end_date": "2026-12-06T03:32:49.183445+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_08",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:44+00:00",
+    "start_date": "2026-12-06T03:32:07.723254+00:00",
+    "end_date": "2026-12-06T03:32:48.115600+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_07",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:43+00:00",
+    "start_date": "2026-12-06T03:31:43.170874+00:00",
+    "end_date": "2026-12-06T03:32:06.454053+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_06",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:42+00:00",
+    "start_date": "2026-12-06T03:32:07.531261+00:00",
+    "end_date": "2026-12-06T03:32:48.120677+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_05",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:41+00:00",
+    "start_date": "2026-12-06T03:32:07.531195+00:00",
+    "end_date": "2026-12-06T03:32:29.081326+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_04",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:40+00:00",
+    "start_date": "2026-12-06T03:31:44.322996+00:00",
+    "end_date": "2026-12-06T03:32:27.515724+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_03",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:39+00:00",
+    "start_date": "2026-12-06T03:31:44.322928+00:00",
+    "end_date": "2026-12-06T03:32:07.549137+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_02",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:38+00:00",
+    "start_date": "2026-12-06T03:31:43.170669+00:00",
+    "end_date": "2026-12-06T03:32:06.447010+00:00"
+  },
+  {
+    "dag_id": "calango_autoscaling_simulation",
+    "run_id": "workers_dist2_20261206T033137Z_01",
+    "state": "success",
+    "execution_date": "2026-12-06T03:31:37+00:00",
+    "start_date": "2026-12-06T03:31:44.322759+00:00",
+    "end_date": "2026-12-06T03:32:26.747998+00:00"
+  }
+]

@@ -1,0 +1,9 @@
+/home/airflow/.local/lib/python3.12/site-packages/airflow/configuration.py:859 FutureWarning: section/key [core/sql_alchemy_conn] has been deprecated, you should use[database/sql_alchemy_conn] instead. Please update your `conf.get*` call to use the new name
+dag_id                      | run_id                               | state   | execution_date            | start_date                       | end_date                        
+============================+======================================+=========+===========================+==================================+=================================
+calango_fakestore_ingestion | scheduled__2026-12-06T03:00:00+00:00 | success | 2026-12-06T03:00:00+00:00 | 2026-12-06T04:00:01.087199+00:00 | 2026-12-06T04:00:04.542504+00:00
+calango_fakestore_ingestion | scheduled__2026-12-06T02:00:00+00:00 | success | 2026-12-06T02:00:00+00:00 | 2026-12-06T03:00:00.225114+00:00 | 2026-12-06T03:00:02.135366+00:00
+calango_fakestore_ingestion | scheduled__2026-12-06T01:00:00+00:00 | success | 2026-12-06T01:00:00+00:00 | 2026-12-06T02:37:08.527368+00:00 | 2026-12-06T02:37:13.485311+00:00
+calango_fakestore_ingestion | manual__2026-12-06T00:03:06+00:00    | success | 2026-12-06T00:03:06+00:00 | 2026-12-06T00:14:11.286165+00:00 | 2026-12-06T00:14:15.291321+00:00
+calango_fakestore_ingestion | scheduled__2026-12-05T23:00:00+00:00 | success | 2026-12-05T23:00:00+00:00 | 2026-12-06T00:14:21.362225+00:00 | 2026-12-06T00:14:25.879861+00:00
+                                                                                                                                                                              

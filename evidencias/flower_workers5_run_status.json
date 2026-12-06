@@ -1,0 +1,42 @@
+﻿[
+    {
+        "dag_id":  "calango_autoscaling_simulation",
+        "run_id":  "flower_workers5_20261206T033906Z_01",
+        "state":  "success",
+        "execution_date":  "2026-12-06T03:39:07+00:00",
+        "start_date":  "2026-12-06T03:39:08.884344+00:00",
+        "end_date":  "2026-12-06T03:39:30.327158+00:00"
+    },
+    {
+        "dag_id":  "calango_autoscaling_simulation",
+        "run_id":  "flower_workers5_20261206T033906Z_02",
+        "state":  "success",
+        "execution_date":  "2026-12-06T03:39:08+00:00",
+        "start_date":  "2026-12-06T03:39:12.161040+00:00",
+        "end_date":  "2026-12-06T03:39:33.631677+00:00"
+    },
+    {
+        "dag_id":  "calango_autoscaling_simulation",
+        "run_id":  "flower_workers5_20261206T033906Z_03",
+        "state":  "success",
+        "execution_date":  "2026-12-06T03:39:09+00:00",
+        "start_date":  "2026-12-06T03:39:15.458025+00:00",
+        "end_date":  "2026-12-06T03:39:37.279319+00:00"
+    },
+    {
+        "dag_id":  "calango_autoscaling_simulation",
+        "run_id":  "flower_workers5_20261206T033906Z_04",
+        "state":  "success",
+        "execution_date":  "2026-12-06T03:39:10+00:00",
+        "start_date":  "2026-12-06T03:39:19.128441+00:00",
+        "end_date":  "2026-12-06T03:39:50.541909+00:00"
+    },
+    {
+        "dag_id":  "calango_autoscaling_simulation",
+        "run_id":  "flower_workers5_20261206T033906Z_05",
+        "state":  "success",
+        "execution_date":  "2026-12-06T03:39:11+00:00",
+        "start_date":  "2026-12-06T03:39:23.281067+00:00",
+        "end_date":  "2026-12-06T03:39:54.154122+00:00"
+    }
+]

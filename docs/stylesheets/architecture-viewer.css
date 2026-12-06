@@ -1,0 +1,115 @@
+.architecture-clickable {
+  cursor: zoom-in;
+  border-radius: 0.35rem;
+  transition: background-color 150ms ease, outline-color 150ms ease;
+}
+
+.architecture-clickable:hover {
+  background: rgb(65 187 208 / 6%);
+  outline: 2px solid #41bbd0;
+  outline-offset: 0.25rem;
+}
+
+.architecture-clickable:focus-visible {
+  outline: 3px solid #20569a;
+  outline-offset: 0.25rem;
+}
+
+#architecture-diagram-dialog {
+  width: min(96vw, 1500px);
+  height: min(92vh, 1000px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #41bbd0;
+  border-radius: 0.65rem;
+  color: #243f52;
+  background: #ffffff;
+  box-shadow: 0 1rem 3rem rgb(36 63 82 / 25%);
+}
+
+#architecture-diagram-dialog::backdrop {
+  background: rgb(36 63 82 / 72%);
+}
+
+.architecture-dialog-content {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.architecture-dialog-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: #243f52;
+  background: #41bbd0;
+  border-bottom: 2px solid #238da5;
+}
+
+.architecture-dialog-toolbar strong {
+  margin-right: auto;
+}
+
+.architecture-dialog-toolbar button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid rgb(36 63 82 / 25%);
+  border-radius: 0.35rem;
+  color: #243f52;
+  background: #ffffff;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.architecture-dialog-toolbar button:hover {
+  color: #ffffff;
+  background: #20569a;
+  transform: translateY(-1px);
+}
+
+.architecture-dialog-toolbar button:focus-visible {
+  outline: 3px solid #20569a;
+  outline-offset: 2px;
+}
+
+.architecture-dialog-viewport {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  place-items: center;
+  touch-action: none;
+  background: #f0f8fc;
+}
+
+.architecture-dialog-viewport svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.architecture-dialog-viewport svg:active {
+  cursor: grabbing;
+}
+
+@media (max-width: 600px) {
+  .architecture-dialog-toolbar {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+
+  .architecture-dialog-toolbar button {
+    min-width: 2.1rem;
+  }
+}
