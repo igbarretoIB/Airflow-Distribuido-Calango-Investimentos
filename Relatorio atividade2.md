@@ -1,43 +1,57 @@
-# Calango Investimentos
 
-## Relatório da Atividade 02 - Airflow Distribuído
+<table style="width:100%; border-collapse:collapse; border:0; margin:0 0 24px 0;">
+  <tr>
+    <td style="width:65%; border:0; padding:0; vertical-align:middle;">
+      <img src="assets/calango_investimentos.png" alt="Logotipo Calango Investimentos" style="display:block; width:210px; height:auto; max-height:80px; margin:0;">
+    </td>
+    <td style="width:35%; border:0; padding:0; text-align:right; vertical-align:middle;">
+      <img src="assets/Brasão_PUC_Minas.png" alt="Brasão da Pontifícia Universidade Católica de Minas Gerais" style="display:inline-block; width:135px; height:auto; max-height:80px; margin:0;">
+    </td>
+  </tr>
+</table>
 
-**Disciplina:** Orquestração de Workflows  
-**Professor:** Reinaldo Carlos Mendes  
-**Autor:** Igor Augusto Campos Barreto  
-**Data:** 05/12/2026  
+<div style="text-align:center; margin:18px 0 28px 0; page-break-after:always; break-after:page;">
+  <p><strong>PONTIFÍCIA UNIVERSIDADE CATÓLICA DE MINAS GERAIS</strong><br>
+  ENGENHARIA DE INTELIGÊNCIA ARTIFICIAL E MLOPS<br>
+  Disciplina: Orquestração de Workflows<br>
+  Professor: Reinaldo Carlos Mendes</p>
+  <h1 style="text-align:center; margin:30px 0 18px 0;">Relatório da Atividade 02<br>Airflow Distribuído</h1>
+  <p><strong>Autor:</strong> Igor Augusto Campos Barreto<br>
+  <strong>Data:</strong> 05/12/2026</p>
+</div>
 
 ---
 
 # 1. Contexto
 
+O cenário desta atividade parte da expansão da Calango Investimentos, fintech que atua na compra e venda de créditos de pequenas bandeiras de cartão. Após adquirir 70% de um marketplace, a empresa precisa preparar sua plataforma para uma operação de maior escala e para variações significativas no volume de dados e de vendas.
+
+O marketplace já contava com um MVP que consultava dados de produtos por endpoint e os encaminhava a uma esteira de dados do tipo medalhão. Essa solução atendia à validação inicial, mas o novo cenário exige uma estrutura capaz de coletar diferentes entidades, distribuir o processamento entre workers e armazenar os resultados em um banco relacional. A atividade utiliza a FakeStore API como fonte representativa e o Apache Airflow como orquestrador desse fluxo.
+
 ## 1.1. Situação problema
 
-A Calango Investimentos ampliou a atuação no marketplace adquirido e precisa processar um volume de dados maior e variável. Em uma Black Friday, o volume chegou a oito vezes o normal entre 20h e 23h.
+O principal desafio é dimensionar a capacidade de processamento de acordo com uma demanda que varia ao longo do tempo. No cenário apresentado, durante a primeira Black Friday após a aquisição, o volume de vendas foi oito vezes maior que o normal, concentrado entre 20h e 23h. Com apenas dois workers fixos, as tasks permaneceram mais de uma hora aguardando na fila e os relatórios chegaram atrasados à área de crédito.
 
-Com dois workers fixos, as tasks aguardaram mais de uma hora na fila e os relatórios chegaram atrasados à área de crédito. Permanecer com cinco workers ativos durante todo o dia geraria ociosidade e custo desnecessário.
+Manter cinco workers ativos durante todo o dia poderia absorver o pico, mas deixaria capacidade ociosa nos períodos de menor movimento e elevaria o custo de infraestrutura. Por outro lado, reduzir workers de forma abrupta enquanto executam tarefas poderia interromper trabalho em andamento. Portanto, a solução precisa responder à fila de processamento, aumentar a capacidade quando necessário e reduzir workers ociosos de forma controlada, sem perder tasks.
 
-O projeto desenvolvido nesta atividade cria uma arquitetura distribuída que:
+Para demonstrar essa abordagem sem depender de dados de produção, o pipeline consulta três conjuntos da FakeStore API — usuários, produtos e carrinhos — e grava os resultados no PostgreSQL da aplicação. As capturas devem poder ocorrer em paralelo, enquanto o CeleryExecutor distribui as tasks por meio do Redis e de workers independentes. A atividade também exige demonstrar a configuração inicial com três workers, a substituição por workers escaláveis, a alteração de cinco para dois workers e uma política automática limitada ao intervalo de um a cinco workers.
 
-- captura usuários, produtos e carrinhos da FakeStore API;
-- executa as três capturas em paralelo;
-- utiliza o CeleryExecutor do Apache Airflow;
-- persiste os dados em PostgreSQL;
-- permite alterar e ajustar automaticamente a quantidade de workers.
+Assim, o problema tratado neste relatório é como construir e verificar uma arquitetura de orquestração distribuída que combine ingestão paralela, persistência dos dados e elasticidade operacional. A redução de capacidade deve respeitar as tasks ativas e reservadas; o comportamento de expansão e contração deve ser observado durante uma simulação de carga e documentado com os respectivos resultados.
 
 ## 1.2. Objetivos
 
-- implementar o pipeline com TaskFlow API;
-- executar a captura de `users`, `products` e `carts` em paralelo;
-- utilizar CeleryExecutor;
-- utilizar timezone `America/Sao_Paulo`, `start_date` e `catchup=False`;
-- executar inicialmente três workers;
-- remover os workers fixos;
-- criar workers dinâmicos;
-- executar cinco workers e depois reduzir para dois;
-- implementar ajuste automático entre 1 e 5 workers;
-- garantir que tasks ativas e reservadas não sejam interrompidas durante a redução;
-- simular pelo menos cinco execuções simultâneas da DAG.
+O objetivo geral é implementar e validar um pipeline distribuído no Apache Airflow para coletar dados da FakeStore API e ajustar a capacidade de execução conforme a demanda, mantendo a integridade das tasks e dos dados persistidos.
+
+Para alcançar esse objetivo, o trabalho contempla:
+
+- criar uma DAG com TaskFlow API (`@dag` e `@task`) para capturar `users`, `products` e `carts` em tasks independentes, permitindo sua execução paralela;
+- persistir os dados coletados no PostgreSQL da aplicação e limitar os valores transportados por XCom a metadados pequenos, sem passar os payloads completos entre tasks;
+- configurar o Airflow com `CeleryExecutor`, Redis como broker e timezone `America/Sao_Paulo`, definindo `start_date` e `catchup=False`;
+- iniciar a execução com três workers fixos, interromper e remover esses containers e, em seguida, adotar uma configuração de workers escalável;
+- demonstrar a operação com cinco workers e reduzir para dois sem reiniciar os serviços centrais;
+- implementar autoscaling entre o mínimo de um e o máximo de cinco workers, usando a fila e o estado dos workers para identificar demanda e permitindo que o trabalho em andamento termine antes da remoção de uma réplica;
+- simular o pico com pelo menos cinco execuções concorrentes da DAG de carga, com aproximadamente 20 segundos de processamento por task, e registrar o crescimento e a redução da capacidade;
+- verificar o funcionamento dos componentes, a persistência no PostgreSQL e o resultado das execuções, incluindo o Graph da DAG sem tasks com falha.
 
 # 2. Arquitetura distribuída
 
@@ -1108,7 +1122,7 @@ Com fila, tasks ativas e tasks reservadas zeradas após a estabilização, o con
 03:27:04 | workers=2 -> 1 | solicitação registrada após drenagem; confirmação não consta no fim do log
 ```
 
-O log comprova a redução de cinco para dois workers, com drenagem e contadores zerados antes de cada remoção. A solicitação final para reduzir de dois para um aparece no arquivo, mas a confirmação dessa última escala não foi preservada; portanto, não é apresentada como concluída.
+O log histórico acima comprova a redução de cinco para dois workers, com drenagem e contadores zerados antes de cada remoção. Naquele registro, a solicitação de dois para um ainda não tinha confirmação preservada. Uma verificação posterior concluiu essa redução e confirmou o mínimo de um worker, conforme os logs e a saída de terminal da seção 11.6.
 
 # 10. Testes do ambiente
 
@@ -1391,15 +1405,15 @@ O filtro `Online` mostra três workers conectados. A coluna `Active` indica zero
 
 As capturas mostram os cinco workers online e, após a redução sem derrubar os serviços centrais, os dois workers online. Nesses snapshots de capacidade, a coluna `Active` estava zerada porque não havia tasks em execução naquele instante:
 
-![Flower com cinco workers online](evidencias/flower_workers_5.png)
+<img src="evidencias/flower_workers_5_report.png" alt="Flower com cinco workers online" style="width:79mm; height:auto; margin:8px auto;">
 
-![Flower com dois workers online após a redução](evidencias/flower_workers_2.png)
+<img src="evidencias/flower_workers_2_report.png" alt="Flower com dois workers online após a redução" style="width:79mm; height:auto; margin:8px auto;">
 
 ## 11.4. Flower e Celery: cinco workers processando simultaneamente
 
 Durante o pico simulado, cada um dos cinco workers estava online e executando duas tasks ao mesmo tempo. O total observado no Flower foi de dez tasks ativas. O enquadramento exibe as colunas `Worker`, `Status` e `Active`:
 
-![Flower mostrando cinco workers diferentes online, cada um com duas tasks ativas](evidencias/flower_workers_5_busy.png)
+<img src="evidencias/flower_workers_5_busy_report.png" alt="Flower mostrando cinco workers diferentes online, cada um com duas tasks ativas" style="width:79mm; height:auto; margin:8px auto;">
 
 O terminal confirma os mesmos cinco hostnames e as tasks atribuídas a cada worker:
 
@@ -1473,4 +1487,102 @@ O aviso `ENOTFOUND redis` visível no log do Redis Commander foi mantido no rela
 
 # 12. Relatório em PDF
 
-O PDF final foi gerado a partir deste Markdown como `Relatorio atividade2.pdf`. Ele inclui as capturas visuais, o Graph da simulação, os trechos de terminal e os testes documentados no capítulo 10.
+O PDF final foi gerado a partir deste Markdown pelo script `scripts/generate_report_pdf.py`, que detecta os títulos de nível 1 e 2 para montar o sumário automático na segunda página, calcula a paginação do sumário e inclui a numeração no rodapé à direita. O script converte o conteúdo com Python-Markdown, transforma blocos Mermaid `flowchart LR` em SVG local e aplica o estilo A4 ao exportar pelo Microsoft Edge headless. A renderização do diagrama não depende de um serviço externo. Para repetir a geração, instale o grupo opcional com `uv sync --inexact --group pdf` e execute `uv run --no-sync python scripts/generate_report_pdf.py "Relatorio atividade2.md"` na raiz do repositório. O PDF resultante é `Relatorio atividade2.pdf` e inclui as capturas visuais, o Graph da simulação, os trechos de terminal e os testes documentados no capítulo 10.
+
+# 13. Fontes e referências
+
+## 13.1. Repositório do código-fonte
+
+O código completo do projeto, incluindo DAGs, arquivos Docker Compose, autoscaler, testes e evidências versionadas, pode ser acessado no repositório GitHub:
+
+**Repositório:** [Airflow-Distribuido-Calango-Investimentos](https://github.com/igbarretoIB/Airflow-Distribuido-Calango-Investimentos)  
+**Branch consultada:** `master`  
+**Acesso em:** 06 dez. 2026.
+
+## 13.2. Estrutura principal do repositório
+
+A árvore abaixo destaca os diretórios e arquivos principais. Arquivos locais de ambiente (`.env`), caches, logs gerados e arquivos binários intermediários foram omitidos. A pasta `evidencias/` contém as capturas e saídas usadas no relatório.
+
+```text
+Airflow-Distribuido-Calango-Investimentos/
+|-- airflow-scheduler/
+|   |-- dags/
+|   |   |-- calango_autoscaling_simulation.py
+|   |   |-- calango_fakestore_ingestion.py
+|   |   |-- example_distributed.py
+|   |   |-- example_distributed_2.py
+|   |   `-- example_distributed_stress.py
+|   |-- plugins/
+|   |   `-- validar_produtos_operator.py
+|   `-- docker-compose-scheduler.yaml
+|-- airflow-workers/
+|   |-- docker-compose-workers-dynamic.yaml
+|   `-- docker-compose-workers.yaml
+|-- autoscaling/
+|   |-- config.py
+|   |-- controller.py
+|   |-- docker_monitor.py
+|   |-- docker_scaler.py
+|   |-- redis_monitor.py
+|   |-- scaling_policy.py
+|   |-- worker_drainer.py
+|   `-- worker_monitor.py
+|-- dashboard/
+|   |-- app.py
+|   |-- assets/
+|   |-- components/
+|   |-- pages/
+|   `-- services/
+|-- docs/
+|   |-- guia_do_usuario.md
+|   |-- mkdocs.yml
+|   `-- ...
+|-- evidencias/
+|   `-- capturas, logs e saídas de testes
+|-- fake_store_api/
+|   |-- app.py
+|   `-- Dockerfile
+|-- scripts/
+|   |-- generate_coverage.py
+|   |-- test_fakestore_connection.py
+|   |-- trigger_calango_dag.py
+|   `-- verify_calango_marketplace.py
+|-- sql/
+|   |-- calango_marketplace.sql
+|   `-- init.sql
+|-- src/
+|   |-- api/
+|   |   `-- fakestore_client.py
+|   |-- database/
+|   |-- monitoring/
+|   |-- notifications/
+|   `-- utils/
+|-- tests/
+|   |-- api/
+|   |   `-- test_fakestore_client.py
+|   `-- scaling/
+|       |-- test_config.py
+|       |-- test_controller.py
+|       |-- test_docker_monitor.py
+|       |-- test_docker_scaler.py
+|       |-- test_redis_monitor.py
+|       |-- test_scaling_policy.py
+|       |-- test_worker_drainer.py
+|       `-- test_worker_monitor.py
+|-- .env.example
+|-- .gitignore
+|-- .python-version
+|-- pyproject.toml
+|-- uv.lock
+|-- Relatorio atividade2.md
+`-- Relatorio atividade2.pdf
+```
+
+O `README.md` deste guia e as últimas atualizações do relatório estão na cópia local de trabalho. Para que também apareçam na árvore publicada do GitHub, as alterações precisam ser enviadas ao repositório.
+
+## 13.3. Outras fontes consultadas
+
+1. **FakeStore API.** Documentação dos endpoints de usuários, produtos e carrinhos utilizados como fonte dos dados. Disponível em: <https://fakestoreapi.com/docs>. Acesso em: 06 dez. 2026.
+2. **Apache Airflow 2.10.3 — Celery Executor.** Documentação de referência para execução distribuída com Celery. Disponível em: <https://airflow.apache.org/docs/apache-airflow/2.10.3/core-concepts/executor/celery.html>. Acesso em: 06 dez. 2026.
+3. **Apache Airflow 2.10.3 — TaskFlow API.** Documentação de referência para declaração de DAGs e tasks com decorators. Disponível em: <https://airflow.apache.org/docs/apache-airflow/2.10.3/tutorial/taskflow.html>. Acesso em: 06 dez. 2026.
+4. **Docker Compose.** Documentação de referência para configuração e execução dos serviços e réplicas dos workers. Disponível em: <https://docs.docker.com/compose/>. Acesso em: 06 dez. 2026.
